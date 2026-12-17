@@ -1,0 +1,27 @@
+{
+  "protocol": "P2 (benchmark B: GenCC Mendelian cohort, unseen-disease gene ranking)",
+  "frozen_on": "2026-10-09, after non-neural baselines and the learned-fusion baseline, before any multi-seed neural run (only 3-epoch smoke tests)",
+  "data": {"source": "Phase4_Protocol + Phase4_Data_Gate derived files (hashes in data_gencc/BUILD_SUMMARY.json)",
+           "diseases": 3953, "genes": 19298, "splits": "disease-disjoint by HPO profile group: train 2750 / validation 620 / test 583",
+           "test_labels": "withheld; not present in data_gencc; opened once at M6 after freeze"},
+  "features": {"disease": "HPO terms -> uPheno ancestors (asserted is_a), IC-weighted, L2-normalised",
+               "gene": "MGI single-marker mouse phenotypes -> uPheno ancestors, IC-weighted, L2-normalised",
+               "ic": "label-free document frequency over all disease and gene annotations"},
+  "graphs": {"DD": "k=20 phenotype-cosine nearest TRAINING diseases for every disease (self excluded), symmetrised, binary",
+             "GG": "BioGRID 5.0.256 human physical PPI supported by >= 2 distinct PubMed IDs (a priori: degree profile comparable to MiGCN's original graph)"},
+  "candidates": "all 19298 genes for every validation query (validation diseases have no training labels)",
+  "metrics": {"primary": "macro R@15", "secondary": ["AUROC", "MRR", "NDCG@15", "R@50"], "ties": "expected value under random order"},
+  "arms": {"migcn_id": "principal baseline", "pg_noev": "+C1 phenotype-grounded inductive inputs", "pg_full": "+C1+C3 evidence channel (candidate)",
+           "pg_full_k1": "candidate without MI neighbour selection (mechanism ablation)"},
+  "references": ["Popularity", "Phenotype-match", "DD-vote", "DD-vote+PPI", "RWR", "Learned-fusion (logistic on training diseases)"],
+  "training": {"hyperparameters": "author MiGCN run.sh values for all neural arms; no tuning", "selection": "best validation MRR",
+               "patience": 50, "cap": 400, "seeds": [2022, 2023, 2024], "confirmation_seeds": [2025, 2026]},
+  "statistics": "per-query paired differences (seed-averaged), bootstrap over validation diseases clustered by profile group, 10000 resamples, 95% CI",
+  "decision_rules": {
+    "C1": "pg_noev vs migcn_id: R@15 gain >= 0.010, CI_low > 0",
+    "C3": "pg_full vs pg_noev: R@15 CI_low > 0",
+    "main": "pg_full vs Learned-fusion: R@15 >= +0.010 with CI_low > 0 and AUROC not lower by > 0.005; otherwise report that the neural model does not beat a learned fusion of the same evidence",
+    "MI": "pg_full vs pg_full_k1 reported descriptively (no claim that MI selection helps unless CI_low > 0)"
+  },
+  "honesty": "validation diseases were used as development data in Phase 4 (reuse recorded); neural arms are epoch-selected on validation (optimistic); final claims only from the sealed test cohort."
+}

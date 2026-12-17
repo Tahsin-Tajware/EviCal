@@ -1,0 +1,53 @@
+{
+ "protocol": "P10b - ECP-X: an evidence ranker that merges ECP-v2's evidence with network diffusion, protein-language-model gene similarity and semantic phenotype similarity; developed on Benchmark B development data only, evaluated once on the sealed benchmark C (Q1 enhancement, task 3)",
+ "frozen_on": "2026-10-17, after benchmark C was built and sealed (09_Q1_Enhancement/03_Benchmark_C/sealed/SEAL.json; only counts inspected) and BEFORE any ECP-X computation (no embedding, feature or model has been computed)",
+ "motivation_disclosed": "ECP-X was designed after the P8 result that a tuned propagation method (Cardigan) matches ECP v1 on the sealed test, and after the P4/P5/P7 weaknesses (genes without mouse phenotypes; noisy patients). On Benchmark B it is therefore evaluated only as a second look; benchmark C is its untouched test.",
+ "base": "the frozen ECP-v2 configuration C3 (24 features: ECP v1's 16 + 8 gene-biology/propagation features; 2 noise-augmented copies per training disease; LightGBM LambdaMART with the P5 settings). Nothing of ECP v1 or ECP-v2 is modified; ECP-X adds feature groups on top.",
+ "feature_groups": {
+  "G_D_diffusion": {
+   "what": "Cardigan-style consistency diffusion of the query's disease-similarity labels over BioGRID (>= 2 publications, binary), exactly the P8 Cardigan implementation and similarity",
+   "features": ["diff08: alpha 0.8, sigmoid midpoint 0.6, width 0.2 (the P8 setting chosen on validation)", "diff05: alpha 0.5, same labels", "diff_pct: within-query percentile rank of diff08"],
+   "leakage_control": "for a training query the labels come only from admissible training diseases (itself and its profile group excluded), as for ECP's neighbour features; noise-augmented copies exclude their parent's group"
+  },
+  "G_E_protein_language_model": {
+   "model": "ESM-2 esm2_t33_650M_UR50D (HuggingFace facebook/esm2_t33_650M_UR50D, revision 08e4846e537177426273712802403f7ba8261b6c, MIT licence)",
+   "input": "UniProt reviewed human proteome (09_Q1_Enhancement/03_Benchmark_C/third_party/uniprot, SHA-256 a4d373f4...004a); a gene's protein = the reviewed entry cross-referenced to its HGNC id (longest sequence if several); no label of any kind",
+   "embedding": "mean over residues of the final-layer representations; sequences longer than 1,022 residues are cut into consecutive 1,022-residue windows whose mean embeddings are averaged; L2-normalised; genes without a reviewed protein have no embedding",
+   "graph": "for every gene with an embedding, its 20 nearest genes by cosine similarity",
+   "features": ["esm_ev: max over the 20 neighbours g' of cos(g, g') * ev_max(q, g')", "esm_ph: cosine-weighted mean of ph(q, g') over neighbours g' that have mouse phenotypes", "esm_has: gene has an embedding"],
+   "note": "the raw embedding is not given to the ranker (no gene-identity-like features, as in ECP)"
+  },
+  "G_S_semantic_phenotype": {
+   "model": "SapBERT (HuggingFace cambridgeltl/SapBERT-from-PubMedBERT-fulltext, revision 090663c3ae57bf35ffe4d0d468a2a88d03051a4d, Apache-2.0)",
+   "input": "the names of the HPO terms (hp.obo used since P4) annotated to each disease or query; never disease names, definitions or gene names",
+   "embedding": "[CLS] vector of each term name; disease profile = IC-weighted mean of its term vectors (IC from term frequencies over the 3,953 Benchmark B disease profiles, label-free), L2-normalised",
+   "features": ["sem_ev_max, sem_ev_sum: ECP's ev_max / ev_sum with the 20 nearest admissible training diseases by semantic profile similarity", "sem_smax: similarity to the nearest admissible training disease"]
+  }
+ },
+ "candidates": {
+  "X0": "C3 = frozen ECP-v2 (reference)",
+  "X1": "X0 + G_D",
+  "X2": "X0 + G_E",
+  "X3": "X0 + G_S",
+  "X4": "X0 + G_D + G_E + G_S",
+  "X5": "X4 without noise-augmented training queries (P7 development controls: noisy training lowered clean CV)"
+ },
+ "fixed_settings": "LightGBM LambdaMART settings of P5 (300 trees, lr 0.05, 31 leaves, min 50 samples/leaf, L2 1.0); 200 uniform unlabelled genes per training query; no hyper-parameter search",
+ "development_data": "identical to P5: the 5 grouped folds over train + validation diseases (dev_clean and dev_noisy, P4 simulator seed 11) and the temporal development split (train < 2019, evaluate 2019-2020); sealed-test diseases and benchmark C are never used",
+ "selection_rule": "score = mean R@15 over [dev_clean, dev_noisy, temporal_dev] (seed 2022); choose the highest of X1-X5; adopt it as ECP-X only if score >= X0 + 0.005 AND temporal_dev >= X0 - 0.005; ties -> fewer feature groups. Executed by code, which writes SELECTION_X.json and FROZEN_ECPX.json before any evaluation. If no candidate qualifies, ECP-X is not adopted and this is reported as a negative result.",
+ "ablation": "leave-one-group-out from the selected candidate on the same development data (reported, not used for selection)",
+ "final_evaluation": {
+  "when": "once, after FROZEN_ECPX.json exists; the benchmark-C label file is read only here",
+  "training": "deployment setting of P10a: every model built from all Benchmark B associations (3,953 diseases) with its frozen recipe",
+  "sets": "benchmark C: C_all (primary), C_strict and C_novel_gene (pre-specified secondary)",
+  "arms": "ECP-X (if adopted), ECP-v2 (frozen 2026-10-12), ECP v1, Cardigan (P8 setting), IDLP (P8 setting; with gamma = 0 the random start has no effect, so seed 2022 only), RWR, DD-vote, DD-vote + PPI, learned linear fusion, Resnik, Phenotype-match, Popularity, MiGCN (45 epochs, seeds 2022-2024)",
+  "seeds": "2022, 2023, 2024 for every trained arm except IDLP",
+  "primary_contrasts": "on C_all, Recall@15: ECP-X - Cardigan, ECP-X - ECP v1, ECP-v2 - Cardigan; Holm over the three. If ECP-X is not adopted: ECP-v2 - Cardigan and ECP v1 - Cardigan, Holm over the two.",
+  "secondary": "the same contrasts on C_strict and C_novel_gene; ECP-X - MiGCN on C_all; tie-aware AP and MRR (metrics_v2)",
+  "statistics": "cluster bootstrap over benchmark-C profile groups (10,000) for 95% CIs; cluster sign-flip permutation (100,000) for p-values",
+  "exploratory": "ECP-X on the Benchmark B sealed test, the temporal set and the P9 patients (second look)"
+ },
+ "compute": "embeddings on a Kaggle GPU (ESM-2 once; SapBERT once); development and diffusion on Kaggle (CPU or GPU); nothing heavy on the PC",
+ "reporting": "every candidate's development scores, the selection outcome, the ablation and every evaluation result are reported whatever their direction",
+ "deviation_rule": "any deviation (e.g. a model that cannot be loaded, memory limits) is logged in INCIDENTS.md before any benchmark-C result is looked at"
+}

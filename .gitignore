@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# data, run outputs and archives are never committed (see DATA_SOURCES.md)
+data_gencc/
+runs*/
+results*/
+*.zip
+*.npz
+*.npy
+*.gz
+*.pt
+*.pth

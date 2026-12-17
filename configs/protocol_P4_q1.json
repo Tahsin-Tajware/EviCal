@@ -1,0 +1,29 @@
+{
+  "protocol": "P4 - Q1 completion analyses (leakage audit, external tools, statistics, temporal and patient-level validation)",
+  "frozen_on": "2026-10-10, before any P4 result was computed; all P4 analyses run in one Kaggle notebook (MiGCN_Q1_Complete)",
+  "status_of_sealed_test": "opened once on 2026-10-10 under P3. P4 adds NO model, feature, hyper-parameter or seed change to ECP. Every P4 analysis on the sealed test is labelled post hoc / secondary.",
+  "frozen_models": {
+    "ECP-GBDT / ECP-linear": "migcn_thesis/ecp.py unchanged (SHA-256 identical to the opening package, checked by audit A3); seeds 2022-2024 for every P4 setting",
+    "MiGCN-ID in new settings": "author-parity MiGCN-R, same hyper-parameters, FIXED 45 epochs (median validation-selected epoch on benchmark B: 51, 45, 42); no checkpoint selection on any evaluation set",
+    "non-neural references": "gencc_baselines.py, phenosim.py, gencc_test.learned_fusion unchanged"
+  },
+  "analyses": {
+    "1_leakage_audit": "q1_audit.py checks A1-A9 (test labels absent from dev package; split/profile-group disjointness; frozen-code hashes; single opening; neighbours/prior from training only; PPI/mouse records citing test-association papers; near-duplicate profiles and same-name disease families; transductive IC; validation reuse). Each: PASS / DISCLOSE / FAIL with numbers.",
+    "2_external_tools": {
+      "Phen2Gene": "WGLab Phen2Gene, HPO2Gene KB v1.1.0 (Jan 2021), skewness weighting (default); same HPO terms as the query; Entrez -> HGNC",
+      "Exomiser-mouse+ppi": "exomiser-rest-prioritiser 14.0.0, data 2406, hiPHIVE with runParams mouse,ppi (no human disease-gene data): the fair phenotype-only configuration",
+      "Exomiser-human+mouse+fish+ppi": "default hiPHIVE; its human data contain the evaluated associations -> reported only as a knowledge-leaked reference (dagger)",
+      "rules": "same queries, same 19,298-gene universe, same metrics; genes a tool does not return are tied at the bottom; failures are counted and reported; if a tool cannot be installed the reason is reported"
+    },
+    "3_statistics": "metrics R@1, R@5, R@10, R@15 (primary), R@50, MRR, MAP (per-query average precision = AUPRC per query), NDCG@15, AUROC; seed-averaged per query; 95% CI by cluster bootstrap over HPO profile groups (10,000); Wilcoxon signed-rank on per-query differences with Holm correction across the comparisons of each table; seed stability over 8 ECP seeds (2022-2029); 5-fold grouped CV over development diseases",
+    "4_ablation_and_explanation": "existing sealed ablations (neighbour, phenotype, BMA, PPI, prior) + GBDT->logistic regression; stratified sealed results (gene seen in training, same-name disease family, nearest-neighbour cosine bins, mouse data); permutation importance on VALIDATION; evidence cards for rule-selected cases (ECP rank <= 10 & MiGCN > 100, and the reverse)",
+    "5_temporal": "pair date = year of the earliest GenCC support PMID (NCBI E-utilities); train on pairs < 2021; evaluate diseases whose every dated association is >= 2021 and whose profile group has no training disease; PPI and mouse records restricted to publications < 2021; HPO disease annotations are current (limitation)",
+    "6_patient_level": "GA4GH phenopacket-store (latest release) patients whose diagnosis maps (OMIM->MONDO exactMatch, or MONDO) to a sealed-test or validation disease and whose diagnosed gene is a GenCC gene of that disease; observed HPO terms (excluded terms dropped; unseen terms mapped to the nearest projectable ancestor with hp.obo); frozen ECP training identical to the sealed model; plus 2 simulated patients per sealed-test disease (50% of terms, 30% replaced by a parent, 2 frequency-weighted noise terms, seed 2026)",
+    "7_sensitivity": "sealed test re-run with every PPI and mouse record that cites a GenCC support PMID of a test association removed (features rebuilt; ECP retrained with frozen settings)"
+  },
+  "primary_claims_tested": [
+    "ECP-GBDT > MiGCN-ID on R@15 in the temporal set and in patient-level sets (CI excluding 0)",
+    "ECP-GBDT >= the fair external tool (Exomiser-mouse+ppi) and Phen2Gene on the temporal set (KB predates T)"
+  ],
+  "reporting_rules": "all results reported whatever the direction; knowledge-leaked references marked with a dagger and never used as the basis of a superiority claim; a failed or skipped analysis is reported with its reason"
+}

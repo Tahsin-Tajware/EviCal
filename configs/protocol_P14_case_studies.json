@@ -1,0 +1,36 @@
+{
+ "protocol": "P14 - case studies of the final ECP: cases chosen by a fixed rule (successes, near misses and failures), explained by the model's own feature contributions",
+ "frozen_on": "2026-10-19, before any case was selected or explained. The rule uses ranks that already exist (the archived benchmark-C and temporal results); nothing is selected by hand, and no selected case is dropped or replaced.",
+ "status": "DESCRIPTIVE and illustrative. The cases show how ECP ranks genes and where it fails; they are not evidence of performance (that is benchmark C). Both sets were opened before (benchmark C in P10b, the temporal set in P4, P5, P8 and P13).",
+ "model": "the final ECP (FROZEN_ECPX.json candidate X4) with seed 2022, the seed of the prospective registry: (A) its benchmark-C deployment model (all Benchmark B associations, as P10 final); (B) its temporal-setting model (pairs first published before 2021, as P13)",
+ "selection_A_benchmark_C": {
+  "pool": "benchmark-C diseases with exactly one positive gene (LABELS_C.json)",
+  "rank": "the rank of that gene among 19,298 in the archived ECP seed-2022 result (P10 final, X4_s2022_top100.npz); a gene outside the top 100 is 'not in top 100'",
+  "strata": "success: rank <= 15; near miss: 16-100; failure: not in the top 100",
+  "draw": "pool ids sorted; numpy default_rng(20261019).permutation over each stratum in the order success, near miss, failure; the first 3 ids of each stratum are the cases",
+  "novel_gene": "then, with the same generator, 1 success and 1 failure from the C_novel_gene diseases of the pool that were not drawn before",
+  "reported": "the size of each stratum (share of the pool), so that the cases can be read against it"
+ },
+ "selection_B_recent": "every temporal-set disease (P13 temporal setting) whose evaluation pairs were all first published in 2025 or later; no selection",
+ "integrity_control": "the recomputed ECP seed-2022 scores of every case must reproduce the archived per-query Recall@15 and top-100 list (P10 final X4_s2022; P13 temporal X4_s2022). A difference is logged and reported; the cases are still reported.",
+ "per_case": [
+  "disease name, its HPO profile (number of terms and the five most informative terms), the true gene(s)",
+  "rank of the true gene by ECP, ECP-GB, ECP-core, Cardigan and MiGCN (archived top-100 files, seed 2022 where seeded; otherwise 'not in top 100')",
+  "ECP's top 10 genes",
+  "for the true gene and ECP's top 3: the LightGBM feature contributions (pred_contrib, TreeSHAP) summed into evidence families, and the largest single features",
+  "the 3 nearest training diseases by IC-weighted HPO cosine and by SapBERT semantic similarity, with their genes, and whether they carry the true gene",
+  "whether the true gene has mouse phenotypes and protein-interaction partners"
+ ],
+ "evidence_families": {
+  "neighbour transfer": ["ev_max", "ev_sum", "ev_cnt", "ev_pct", "s_max"],
+  "network propagation": ["ev_ppi", "ev_ppi1", "ev_rwr", "ph_ppi", "bma_ppi", "log_ppi_deg"],
+  "mouse phenotype match": ["ph", "ph_pct", "bma", "bma_pct", "has_mouse"],
+  "gene biology": ["loeuf", "pli", "mis_z", "para_ev", "para_deg", "tissue_match", "expr_max"],
+  "popularity prior": ["logpop"],
+  "diffusion (stage 3)": ["diff08", "diff05", "diff_pct"],
+  "protein-embedding neighbours (stage 3)": ["esm_ev", "esm_ph", "esm_has"],
+  "semantic phenotype neighbours (stage 3)": ["sem_ev_max", "sem_ev_sum", "sem_smax"]
+ },
+ "machine": "Kaggle T4 session (AVX-512), as P10 final and P13",
+ "reporting": "every selected case, including near misses and failures, in the supplement (with the stratum sizes) and a short box in the main text; any deviation logged in INCIDENTS.md"
+}

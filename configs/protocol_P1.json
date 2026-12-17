@@ -1,0 +1,22 @@
+{
+  "protocol": "P1",
+  "frozen_on": "2026-10-09, before any multi-seed development result was seen (only one pilot cell: migcn_test_none_f0_s2022)",
+  "data": {"source": "author MiGCN release, commit 645b2bd, OMIM", "universe": [3209, 12211], "mf_npz": "not used"},
+  "splits": {"outer": "historical cross0-2 (historically exposed; not opened before M6)",
+             "inner": "inner-v1 (fraction 0.15, seed 2022, SHA256 order) - hashes in 08_CLAUDE_AUDIT_2026-10-09/evidence/inner_split_v1/INNER_SPLIT_SUMMARY.json"},
+  "graphs": {"paper": "kg/test", "union": "kg/test | kg/sim | kg/sim+pathway | kg/all, ids < 12211"},
+  "candidates": "all 12211 genes except the query's inner-fit positives",
+  "metrics": {"primary": "macro R@15 over validation queries", "secondary": ["AUROC", "MRR", "NDCG@15 (standard)", "R@50", "R@1/5/10"],
+              "ties": "expected value under uniform random tie order"},
+  "training": {"hyperparameters": "author run.sh for every MiGCN arm", "schedule": "one Adam step per epoch",
+               "selection": "best validation MRR, same rule for all neural arms", "patience": 50, "cap": 400,
+               "cap_rule": "if any arm's best epoch >= 320 in >= 1/3 of cells, double the cap for all arms once"},
+  "seeds": {"development": [2022, 2023, 2024], "confirmation": [2025, 2026]},
+  "statistics": "per-query metric averaged over seeds, arm difference, cluster bootstrap over disease IDs stratified by fold, 10000 resamples, 95% percentile CI; seed SD reported separately",
+  "decision_rules": {
+    "edge_prior_A3": "pass iff R@15(A3)-R@15(A0) >= 0.010 with CI_low > 0, R@15(A3)-R@15(A0') CI_low > 0, AUROC loss <= 0.005 vs both, and A3 - max(A1,A2) CI_low > 0",
+    "cold_start_CS": "pass iff R@15(CS)-R@15(A0 same graph) >= 0.010 with CI_low > 0 and AUROC loss <= 0.005; cold_rate fixed a priori at 0.5"
+  },
+  "non_neural_references": "Popularity, DD-vote, DD-vote+GG (0.5 fixed), RWR (restart 0.3) - no validation tuning",
+  "fairness_note": "neural arms are epoch-selected on the same validation set used for comparison (optimistic); non-neural references are not. Final claims only from M6."
+}

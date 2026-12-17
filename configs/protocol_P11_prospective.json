@@ -1,0 +1,22 @@
+{
+ "protocol": "P11 - prospective evaluation: a timestamped prediction registry for diseases without any known gene, plus the re-run of the P6 check for known diseases (Q1 enhancement, task 5)",
+ "frozen_on": "2026-10-18, before any registry prediction was computed. The registry is deposited only after the P10b selection (FROZEN_ECPX.json) exists, so every deposited model is frozen.",
+ "why": "Every evaluation so far is retrospective. The only test that no design choice can have seen is one whose answers do not exist yet: genes reported in the future for diseases whose genes are unknown today.",
+ "part_A_registry": {
+  "diseases": "every disease with at least one positive HPO annotation in phenotype.hpoa 2026-09-02 (OMIM, ORPHA, DECIPHER ids) that, at the snapshot, has no gene at all: no GenCC row of any classification for its MONDO term(s) or its own id, no Orphanet product-6 gene association of any type or status (release 2026-06-23), not a Benchmark B or benchmark C disease; diseases are grouped by identical projected HPO profile; DECIPHER entries are kept only if they have no gene in their name field (they are mostly CNV syndromes)",
+  "queries": "the disease's HPO terms in phenotype.hpoa 2026-09-02, projected to uPheno exactly as every other query",
+  "models": "deployment models built from all Benchmark B associations with their frozen recipes (as P10a): ECP v1, ECP-v2 (C3), ECP-X (the P10b candidate, if adopted), Cardigan (P8 setting), RWR, DD-vote + PPI; one seed (2022) for the trained models",
+  "deposit": "for every disease and model the top-100 genes and their scores (registry file), its SHA-256 and the SHA-256 of the code package; recorded in 09_Q1_Enhancement/05_Prospective/REGISTRY_SEAL.json and uploaded as a Kaggle dataset version; an external public timestamp (Zenodo or a GitHub release) is the user's decision and is recommended",
+  "evaluation": {
+   "when": "first re-run not before 2027-04-18 (six months after the deposit); second not before 2027-10-18",
+   "new_genes": "a registry disease gains a gene when a later GenCC export has a Strong or Definitive row for it (via its MONDO term) or a later Orphanet product 6 lists an Assessed disease-causing germline association; genes outside the 19,298-gene universe are ignored",
+   "metrics": "per disease Recall@15, Recall@100 (from the deposited top-100) and whether the new gene is in the top 100; tie-free because the deposited scores fix the order",
+   "primary": "Recall@15 on all registry diseases that gained a gene: ECP-X (or ECP-v2 if ECP-X was not adopted) - Cardigan, cluster bootstrap over profile groups (10,000) and sign-flip permutation (100,000)",
+   "secondary": "ECP v1 - Cardigan; every model's Recall@15 and Recall@100 (descriptive)",
+   "small_numbers": "if fewer than 20 registry diseases gained a gene, results are reported descriptively only and the test is repeated at the second re-run"
+  }
+ },
+ "part_B_known_diseases": "the P6 prospective check (new Strong/Definitive GenCC pairs for snapshot diseases) is re-run at the same dates with the same frozen deployment models; its protocol is configs/protocol_P6_extras.json (prospective)",
+ "rules": "the registry is never edited after the deposit; a model whose deposit failed is reported as missing, not re-deposited later; any deviation is logged in INCIDENTS.md before the first re-run is looked at",
+ "reporting": "every result is reported whatever its direction or size"
+}

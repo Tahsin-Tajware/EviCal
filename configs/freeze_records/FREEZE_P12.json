@@ -1,0 +1,6 @@
+{
+ "protocol": "03_Code/configs/protocol_P12_indigena.json",
+ "sha256": "a6e457a8594d03eb016f7ade494254df9552dfa7f26d6ecfd69ecb77a6346e73",
+ "frozen": "2026-10-18T23:32:55+06:00",
+ "note": "frozen before any INDIGENA computation on our data; INDIGENA zip SHA-256 b09d3a790319eb5217edd672a0f41b2fabe12d5c56c42dfeff0c4e1867ec978a"
+}

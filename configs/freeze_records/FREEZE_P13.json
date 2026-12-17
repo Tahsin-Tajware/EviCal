@@ -1,0 +1,6 @@
+{
+ "protocol": "03_Code/configs/protocol_P13_ecp_exploratory.json",
+ "sha256": "f51564fe3db6ec37e460fa664670cdb47f6bec7739d27c80ccf47c384669509b",
+ "recorded": "2026-10-19 09:56:29 +0600",
+ "note": "recorded before any ECP-X score on the Benchmark B sealed test, the temporal set or the P9 patients existed; code: p13_run.py, p13_local.py, tests/test_p13.py (8 tests with test_consistency_diffusion.py pass locally); a dry run of the integrity step on archived ECP-GB files gave 1.000 identical in all three settings"
+}

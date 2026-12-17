@@ -1,0 +1,13 @@
+# Package versions of the Kaggle image used for the final runs (Python 3.13, October 2026).
+# The results in the paper were produced with these versions; other recent versions are expected to work.
+numpy==2.1.3
+scipy==1.16.3
+scikit-learn==1.6.1
+lightgbm==4.6.0
+torch==2.11.0          # the CUDA 12.8 build ran on Kaggle; the CPU build runs every test
+defusedxml             # reading the Orphanet XML (benchC_build.py, registry_build.py, p15b_count.py)
+matplotlib==3.10.0     # figures only
+pytest==8.4.2          # tests only
+
+# Optional, for one protocol:
+# transformers         # ESM-2 and SapBERT embeddings (embed_x.py, protocol P10b)

@@ -1,0 +1,28 @@
+{
+ "protocol": "P10a - benchmark C: an external, untouched test set built from Orphanet's own gene-disease assessments (Q1 enhancement, task 3)",
+ "frozen_on": "2026-10-17, before en_product6.xml was downloaded or opened. No model has scored any benchmark-C disease; none will until the final step of protocol P10b.",
+ "why": "Benchmark B's sealed test was opened in P3 and has since been used for every comparison, so any model designed after its results (ECP-v2, ECP-X) can only be evaluated there as a second look. Benchmark C gives one fresh test of the frozen models (ECP v1, ECP-v2, Cardigan and the other baselines) and of the model to be developed in P10b.",
+ "sources": {
+  "orphanet_product6": "Orphadata en_product6.xml (genes associated with rare diseases), https://www.orphadata.com/data/xml/en_product6.xml, CC BY 4.0; SHA-256 and release date recorded at download in 09_Q1_Enhancement/03_Benchmark_C/third_party/",
+  "hpo_annotations": "phenotype.hpoa version 2026-09-02 (HPO release 2026-09-01), the copy in the snapshot (Phase4_Research_Audit/evidence_downloads)",
+  "mondo": "mondo.sssom.tsv and mondo.obo release 2026-09-01 (snapshot)",
+  "benchmark_B": "the 3,953 GenCC Strong/Definitive diseases of Benchmark B (all three splits) and their associations"
+ },
+ "inclusion": [
+  "1. Orphanet disorder whose DisorderGroup is 'Disorder' or 'Subtype of a disorder' ('Group of disorders' excluded)",
+  "2. at least one gene association whose type is 'Disease-causing germline mutation(s) in', '... (loss of function) in' or '... (gain of function) in' and whose status is 'Assessed'; the gene's HGNC id is in the 19,298-gene universe. The positives of the disease are all such genes.",
+  "3. not a Benchmark B disease: the ORPHA code is not mapped (skos:exactMatch or skos:closeMatch in mondo.sssom) to any Benchmark B MONDO disease",
+  "4. at least one positive HPO annotation (aspect P, qualifier not NOT) for ORPHA:<code> in phenotype.hpoa that projects to uPheno, with the same projection as every other query (q1_specs.project_terms)",
+  "5. projected HPO profile not identical to the profile of any Benchmark B disease"
+ ],
+ "profile_groups": "benchmark-C diseases with identical projected profiles form one cluster (for the cluster bootstrap and permutation tests)",
+ "subsets_prespecified": {
+  "C_all": "every included disease (primary set of P10b)",
+  "C_strict": "no MONDO relation to Benchmark B: the disease's MONDO term (if any) is neither a Benchmark B disease nor an is_a ancestor or descendant of one, and no broad/narrow sssom match links its ORPHA code to a Benchmark B disease",
+  "C_novel_gene": "no positive gene of the disease is associated with any Benchmark B disease"
+ },
+ "labels": "Orphanet positives only (no GenCC labels are added); candidate universe = the 19,298 protein-coding genes; unlabelled genes are not confirmed negatives",
+ "training_for_evaluation": "deployment setting: models are built from all Benchmark B associations (train + validation + test, 3,953 diseases) with the frozen recipes; benchmark C is never used for training or selection",
+ "sealing": "the build script writes the queries (ids, names, HPO terms; no genes) and the labels to separate files; SEAL.json stores the SHA-256 of both, the counts and the time. Only counts are inspected before P10b's final step; the label file is read only by the final evaluation. Any earlier access is logged in INCIDENTS.md.",
+ "deviation_rule": "any change of these rules after the download (e.g. an XML field that does not exist as described) is logged in INCIDENTS.md with the reason before the benchmark is built; the rule change may not depend on any model score"
+}

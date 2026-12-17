@@ -1,0 +1,29 @@
+{
+  "protocol": "P3 - final model freeze and sealed-test plan (benchmark B)",
+  "frozen_on": "2026-10-10, after ONE validation run of ECP-GBDT (seed 2022: R@15 .1619) and BEFORE the 3-seed and ablation results were seen",
+  "final_model": {
+    "name": "ECP (Evidence-Calibrated Prioritizer)",
+    "code": "migcn_thesis/ecp.py (features, K=20 neighbours, GBDT settings as in file); phenosim.py (Resnik BMA)",
+    "features": "all 16 relational features (FEATURES list); no disease/gene identity features",
+    "training": "training diseases only (2750); positives + 200 uniform unlabelled genes per disease; no refit on validation",
+    "seeds": [2022, 2023, 2024],
+    "reported_score": "per-seed test metrics and their mean; no seed selection"
+  },
+  "test_cohort": "583 sealed test diseases (613 pairs), all 19298 genes as candidates; labels extracted only by migcn_thesis/gencc_test.py",
+  "arms_on_test": ["Popularity", "Phenotype-match", "Resnik-BMA", "DD-vote", "DD-vote+PPI", "RWR", "Learned-fusion",
+                   "MiGCN-ID (validation-selected checkpoints, 3 seeds)", "ECP-linear (3 seeds)", "ECP-GBDT (3 seeds)",
+                   "ECP ablations (descriptive)"],
+  "primary_contrasts": {
+    "1": "ECP-GBDT vs MiGCN-ID (principal baseline): macro R@15 difference, 95% CI by bootstrap over profile groups",
+    "2": "ECP-GBDT vs strongest non-neural reference chosen ON VALIDATION (Learned-fusion): same statistic"
+  },
+  "metrics": "R@15 (primary), R@50, MRR, NDCG@15, AUROC; expected-value tie handling; stratified by whether a positive has disease-neighbour evidence and whether the gene has mouse phenotypes",
+  "rules": "test opened once; no change to any model, feature, threshold or seed after opening; any defect found afterwards is reported, and a corrected rerun of ALL arms is labelled post hoc",
+  "limitations_declared_in_advance": [
+    "validation diseases were reused across development steps (Phase 4 and this work)",
+    "splits are disease-disjoint by identical HPO profile, not ontology-family-disjoint; related diseases can cross splits",
+    "unlabelled genes are not confirmed negatives",
+    "single cohort (GenCC Strong/Definitive); no temporal or external cohort",
+    "OMIM benchmark (A) test folds were historically exposed; results on A are reported as re-evaluation, not untouched holdout"
+  ]
+}

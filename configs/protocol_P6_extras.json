@@ -1,0 +1,25 @@
+{
+  "protocol": "P6 - reviewer-requested extras: modern GNN baselines, prospective GenCC check, hyper-parameter sensitivity",
+  "frozen_on": "2026-10-12, before any P6 computation; ECP v1 and the frozen ECP-v2 (P5, C3) are NOT changed",
+  "gnn_baselines": {
+    "models": "LightGCN (He et al. 2020; dim 64, 3 layers, lr 1e-3, L2 1e-4, batch 2048) and GraphSAGE-mean with phenotype features (Hamilton et al. 2017; dim 128, 2 layers, dropout 0.1, lr 1e-3, wd 1e-5, batch 1024); paper defaults, no search",
+    "graph": "identical to MiGCN-R: training disease-gene edges + phenotype DD-kNN (k=20, training targets) + PPI (>= 2 publications)",
+    "epochs": "chosen once on the benchmark-B validation split (grid 10..400 by 10, best validation R@15, seed 2022), then fixed",
+    "evaluation": "sealed test (583), temporal >= 2021 (195), patients (test / validation diseases, simulated); seeds 2022-2024; paired with ECP v1, ECP-v2, MiGCN, RWR by query id",
+    "status": "the sealed / temporal / patient sets were used before; GNN baselines are new references, not new ECP variants"
+  },
+  "prospective": {
+    "data": "current GenCC export (downloaded at run time) vs the 2026-10 snapshot: Strong/Definitive MONDO-gene pairs absent from the snapshot at any classification, gene in the 19,298-gene universe",
+    "queries": "cohort diseases keep their snapshot HPO profile (their snapshot genes are excluded from the candidate list); new diseases use the current HPO annotation file (phenotype.hpoa) mapped through MONDO exact matches",
+    "model": "deployment models trained on ALL snapshot associations with snapshot evidence only: ECP v1 (frozen settings), ECP-v2 (frozen C3), MiGCN (45 epochs), RWR, DD-vote+PPI, learned fusion, Resnik, Exomiser (mouse+PPI, full), Phen2Gene",
+    "subsets": "'_recent' = every new pair's earliest supporting publication is from 2024 or later (fair for Exomiser 2406 and Phen2Gene 2021 human data); otherwise those two are marked as possibly knowledge-leaked",
+    "expectation": "the snapshot is about one week old, so few new pairs are expected; the analysis is reported whatever its size and is designed to be re-run later"
+  },
+  "sensitivity": {
+    "data": "the 5 grouped development CV folds of P4 (sealed-test diseases unused), seed 2022",
+    "ecp_v1": "one setting changed at a time from the frozen default: K in {10, 40}, negatives per disease in {100, 400}, GBDT max_iter {150, 600}, learning_rate {0.025, 0.1}, max_leaf_nodes {15, 63}, min_samples_leaf {20, 100}",
+    "ecp_v2": "LambdaMART n_estimators {150, 600}, learning_rate {0.025, 0.1}, num_leaves {15, 63} (features and augmentation fixed)",
+    "purpose": "robustness of the frozen choices; NOT used to change the frozen models"
+  },
+  "unit_tests": "tests/test_pipeline.py (synthetic store): leakage invariants, metric exclusion, v1 reproduction inside v2, all candidates, selection rule, GNN baselines, sensitivity runners, prospective parsing, report builders; run before every P6 computation"
+}

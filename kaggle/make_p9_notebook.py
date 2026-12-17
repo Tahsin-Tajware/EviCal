@@ -1,0 +1,131 @@
+"""Generate MiGCN_P9_Patients.ipynb: extended real-patient evaluation (protocol P9, Q1 enhancement task 2).
+
+python kaggle/make_p9_notebook.py <output .ipynb> [<uploaded package .zip>]
+
+With the package zip, the notebook stops unless the attached dataset has exactly that MANIFEST.json (incident 14).
+"""
+import hashlib
+import json
+import sys
+import zipfile
+
+cells = []
+EXPECT = None
+if len(sys.argv) > 2:
+    with zipfile.ZipFile(sys.argv[2]) as z:
+        EXPECT = hashlib.sha256(z.read(next(n for n in z.namelist() if n.endswith("migcn_q1_kaggle/MANIFEST.json")))).hexdigest()
+
+
+def md(s):
+    cells.append({"cell_type": "markdown", "metadata": {}, "source": s})
+
+
+def code(s):
+    cells.append({"cell_type": "code", "metadata": {}, "execution_count": None, "outputs": [], "source": s})
+
+
+md("""# MiGCN thesis — P9: extended real-patient test
+**Input:** dataset **`migcn-p9-kaggle-api`** (`migcn_p9_kaggle.zip`). No earlier notebook Output is needed.
+
+**Settings:** Accelerator **GPU** (T4) · **Internet ON**. At the end: `results_p9_*.zip`.
+
+Patients: phenopacket-store 0.1.27 (the P4 set) + new patients from phenopacket-store main + RareBench (HMS, LIRICAL, MME, RAMEDIS).
+All models are frozen; no model is trained or selected here (protocol P9).""")
+
+code("""import os, sys, glob, json, shutil, zipfile, hashlib, subprocess, time, platform
+T0 = time.time()
+os.environ['PYTORCH_CUDA_ALLOC_CONF'] = 'expandable_segments:True'   # less fragmentation for the large IDLP solves
+print(platform.python_version())
+
+def sh(args, cwd=None, log=None, check=True):
+    t = time.time()
+    lf = open(log, 'a') if log else None
+    p = subprocess.Popen(args, cwd=cwd or C, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    for line in p.stdout:
+        print(line, end='', flush=True)
+        if lf: lf.write(line)
+    p.wait()
+    if lf: lf.close()
+    print(f'--> rc {p.returncode} ({(time.time() - t) / 60:.1f} min)')
+    if check:
+        assert p.returncode == 0, 'STEP FAILED - send me this output'
+    return p.returncode""")
+
+code(f"EXPECT_MANIFEST = {EXPECT!r}   # sha256 of the uploaded package's MANIFEST.json\n" +
+     """pk = [d for d in glob.glob('/kaggle/input/**/migcn_q1_kaggle', recursive=True) if os.path.exists(d + '/VERSION_p9')]
+if not pk:   # Kaggle sometimes keeps an uploaded zip unextracted: extract it here
+    zs = sorted(glob.glob('/kaggle/input/**/migcn_p9_kaggle*.zip', recursive=True))
+    print('zip found:', zs)
+    if zs:
+        with zipfile.ZipFile(zs[-1]) as z:
+            z.extractall('/kaggle/working/pkg')
+        pk = [d for d in glob.glob('/kaggle/working/pkg/**/migcn_q1_kaggle', recursive=True) if os.path.exists(d + '/VERSION_p9')]
+if not pk:   # show what is attached, to see what went wrong
+    for root, dirs, files in os.walk('/kaggle/input'):
+        if root.count(os.sep) - 2 <= 3:
+            print(root, sorted(dirs)[:8], sorted(files)[:8])
+assert pk, 'dataset migcn_p9_kaggle not found: attach it under Input (right panel, "Add Input"), then run again'
+print('package:', pk[0])
+W = '/kaggle/working/w'
+if os.path.exists(W):
+    shutil.rmtree(W)
+shutil.copytree(pk[0], W)
+C = f'{W}/code'
+man = json.load(open(f'{W}/MANIFEST.json'))
+bad = [k for k, h in man.items() if hashlib.sha256(open(f'{W}/{k}', 'rb').read()).hexdigest() != h]
+print(len(man), 'files; hash mismatches:', bad)
+assert not bad
+got = hashlib.sha256(open(f'{W}/MANIFEST.json', 'rb').read()).hexdigest()
+print('MANIFEST sha256:', got)
+assert EXPECT_MANIFEST is None or got == EXPECT_MANIFEST, 'an older dataset version is attached (incident 14): wait until the new version is ready, then run again'
+PY = sys.executable
+P9, P9W = '/kaggle/working/p9', '/kaggle/working/p9_work'
+old = [p for p in glob.glob('/kaggle/input/**/p9/STATUS.json', recursive=True) if 'smoke' not in p]
+if old and not os.path.exists(P9):
+    shutil.copytree(os.path.dirname(old[0]), P9); print('resuming P9 from', os.path.dirname(old[0]))
+import torch
+print('torch', torch.__version__, 'cuda', torch.cuda.is_available(),
+      torch.cuda.get_device_name(0) if torch.cuda.is_available() else '')""")
+
+code("""# parity with the author MiGCN code + unit tests (pipeline, corrected metrics, resume safety, Cardigan/IDLP ports)
+r = subprocess.run([PY, '-m', 'pytest', 'tests/test_parity.py', 'tests/test_pipeline.py', 'tests/test_metrics_v2.py',
+                    'tests/test_resume.py', 'tests/test_p8.py', '-q', '-p', 'no:cacheprovider', '-W', 'ignore'],
+                   cwd=C, env={**os.environ, 'AUTHOR_DIR': f'{W}/author'}, capture_output=True, text=True)
+print(r.stdout[-1500:], r.stderr[-800:])
+assert r.returncode == 0, 'TESTS FAILED - stop'""")
+
+code("""# P9 SMOKE TEST (small patient subset and training subset, ~15 min)
+PP, RB = 'p9_inputs/pp_main.zip.bin', 'p9_inputs/rarebench.zip.bin'
+sh([PY, '-W', 'ignore', '-m', 'evical.p9_run', '--fw', f'{W}/fw', '--data', 'data_gencc', '--pp_main', PP,
+    '--rarebench', RB, '--out', '/kaggle/working/p9_smoke', '--work', '/kaggle/working/p9_smoke_work', '--mini'],
+   log='/kaggle/working/p9_smoke.log', check=False)
+print(open('/kaggle/working/p9_smoke/patients_ext/META_patients_ext.json').read()[:3000])
+smoke = json.load(open('/kaggle/working/p9_smoke/STATUS.json'))
+for k, v in smoke.items():
+    print(f"{k:15s} {v['status']:8s} {v.get('error', '')[:300]}")
+assert all(v['status'] == 'done' for v in smoke.values()), 'P9 smoke failed - send me this output'""")
+
+code("""# P9 FULL
+sh([PY, '-W', 'ignore', '-m', 'evical.p9_run', '--fw', f'{W}/fw', '--data', 'data_gencc', '--pp_main', PP,
+    '--rarebench', RB, '--out', P9, '--work', P9W, '--deadline', str(T0 + 11.4 * 3600)],
+   log='/kaggle/working/p9_full.log', check=False)
+for k, v in json.load(open(P9 + '/STATUS.json')).items():
+    print(f"{k:15s} {v['status']:10s} {v.get('minutes', '')} min  {v.get('error', '')[:300]}")
+print(open(P9 + '/README_P9.md').read()[:8000] if os.path.exists(P9 + '/README_P9.md') else 'no report')""")
+
+code("""# results zip: json / md / csv / top-100 npz / logs only
+stamp = time.strftime('%Y%m%d_%H%M%S')
+out = f'/kaggle/working/results_p9_{stamp}.zip'
+with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
+    for b in (P9, '/kaggle/working/p9_smoke'):
+        for p in glob.glob(b + '/**/*', recursive=True):
+            if os.path.isfile(p) and p.endswith(('.json', '.md', '.csv', '.npz', '.log', '.txt', '.m')):
+                z.write(p, os.path.join(os.path.basename(b), os.path.relpath(p, b)))
+    for p in glob.glob('/kaggle/working/*.log'):
+        z.write(p, os.path.relpath(p, '/kaggle/working'))
+print('DOWNLOAD THIS:', out, round(os.path.getsize(out) / 1e6, 1), 'MB;  total', round((time.time() - T0) / 3600, 2), 'h')""")
+
+nb = {"cells": cells, "metadata": {"kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
+                                   "language_info": {"name": "python"}}, "nbformat": 4, "nbformat_minor": 5}
+json.dump(nb, open(sys.argv[1] if len(sys.argv) > 1 else "MiGCN_P9_Patients.ipynb", "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+print("notebook ok")

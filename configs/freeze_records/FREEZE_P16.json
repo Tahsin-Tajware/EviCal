@@ -1,0 +1,6 @@
+{
+ "protocol": "03_Code/configs/protocol_P16_failure_analysis.json",
+ "sha256": "ef3bf8125a0adfd49cfcd3c3033a7b4876e8af9208bdea1bfe1c59038806151c",
+ "recorded": "2026-10-19 13:50:04 +0600",
+ "note": "recorded before any stratified result was computed"
+}

@@ -1,0 +1,37 @@
+{
+ "protocol": "P8 - Cardigan and IDLP as additional baselines for unseen diseases (Q1 enhancement, task 1)",
+ "frozen_on": "2026-10-16, before any P8 computation. ECP v1, ECP-v2 and every archived result stay unchanged; P8 adds new baselines and new files only.",
+ "status_of_test_set": "The sealed test was opened in P3 (2026-10-10). P8 evaluates two further baselines on it; no ECP setting is chosen or changed. The comparisons below are therefore additional pre-specified baseline comparisons, not a re-test of ECP.",
+ "methods": {
+  "Cardigan": {
+   "source": "Caceres JJ, Paccanaro A. PLoS Comput Biol 15:e1007078 (2019); code Cardigan.zip from paccanarolab.org/cardigan (CC BY-NC 4.0), lib/diffusionUtilities.py + Cardigan.py + Config.py",
+   "algorithm_kept": "gene label = max over known-gene diseases b of a sigmoid-scaled disease similarity (zero similarities skipped); seeds = 1 (none for unseen diseases); consistency-method diffusion F = (I - alpha S)^-1 Y with S = D^-1/2 W D^-1/2; rank by F",
+   "adaptation": "similarity = HPO IC-weighted cosine to training diseases (as DD-vote and ECP); W = BioGRID physical interactions with >= 2 publications, binary (the network of ECP and of the GNN graph); all 19,298 genes are nodes (isolated genes keep F = Y); exact linear solve instead of conjugate gradient; the same 1e-9 x training-popularity tie-break as the other non-neural baselines",
+   "grid_on_validation": {"alpha": [0.5, 0.6, 0.69, 0.75, 0.8, 0.9], "sigmoid_mid": [0.1, 0.2, 0.3, 0.4, 0.5, 0.6], "sigmoid_width": [0.05, 0.1, 0.2], "plus": "unscaled similarity (the code's scale=False path) at every alpha"},
+   "fixed": {"height": "irrelevant to the ranking without seeds; kept at the code default 0.5"},
+   "seeds": "deterministic; reported as seed 2022"
+  },
+  "IDLP": {
+   "source": "Zhang Y et al. BMC Bioinformatics 19:47 (2018); code github.com/nkiip/IDLP (MATLAB, no licence stated), 3_code/methods/IDLP/Train.m + Initialize_Y_prince.m + common_tool_function/Disisolate_ppi.m",
+   "algorithm_kept": "Y_hat[g,p] = max over training phenotypes p' of g of W2[p,p']; zero PPI rows set to 1/n; S1 = D1 W1 D1, S2 = D2 W2 D2; Y random uniform start; 20 iterations of Y = (1-a)(I - a(S1 + g Y Y^T))^-1 Y_hat and Y = (1-a') Y_hat (I - a'(S2 + g' Y^T Y))^-1; rank genes by the final Y column of the query",
+   "adaptation": "G = training GenCC pairs (19,298 genes x all diseases); W2 = HPO IC-weighted cosine between all diseases (features only, no labels); W1 = BioGRID >= 2 publications, binary; dense float32 solves on GPU with the relative residual recorded; the same 1e-9 x training-popularity tie-break as the other non-neural baselines",
+   "grid_on_validation": {"alpha_equals_alphaPrime": [0.1, 0.5, 0.9], "gamma_equals_gammaPrime": [0, 1, 100, 1000]},
+   "fixed": {"max_ite": 20},
+   "seeds": "selection on seed 2022 (as the GNN epochs); evaluation with seeds 2022, 2023, 2024, averaged per query like every other trained arm"
+  }
+ },
+ "selection": "each method's setting = the one with the highest mean validation Recall@15 on the 620 benchmark-B validation diseases (development package, no test labels); ties -> the setting closest to the authors' default. Chosen settings are written to P8_SELECTED.json before any sealed-test scoring and reused unchanged in every other setting.",
+ "evaluation": {
+  "settings": ["sealed test (583 diseases)", "temporal set (195 diseases, training before 2021)", "patients: test diseases, validation diseases, simulated"],
+  "metrics": "the same as every arm: Recall@1/5/10/15/50, tie-corrected AP and MRR (metrics_v2), NDCG@15, AUROC; per-query records with completion receipts",
+  "contrasts": "sealed test, Recall@15: ECP (v1) - Cardigan and ECP (v1) - IDLP, cluster bootstrap over HPO profile groups (10,000) and cluster sign-flip permutation (100,000), Holm over these two; ECP-v2 contrasts exploratory",
+  "reporting": "every result is reported whatever its direction; a baseline that beats ECP is reported as such"
+ },
+ "parity_checks": [
+  "Cardigan: the vectorised implementation equals a literal line-by-line translation of buildGeneWeights / buildLabelMatrix + the linear solve on toy data",
+  "IDLP: the GPU implementation equals a literal translation of Train.m (with A\\eye) on toy data in float64",
+  "IDLP: if Octave can be installed on Kaggle, the authors' unchanged Train.m on toy data equals our port; otherwise recorded as not run"
+ ],
+ "licences": "Cardigan CC BY-NC 4.0 (attribution, non-commercial); IDLP: no licence. The ports are used for research comparison only and are excluded from the MIT code release; the paper cites both and states the adaptation.",
+ "deviation_rule": "any deviation from this protocol (e.g. memory limits forcing a smaller grid) is logged in INCIDENTS.md before results are looked at"
+}

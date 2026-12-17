@@ -1,0 +1,26 @@
+{
+ "protocol": "P9 - extended real-patient evaluation (Q1 enhancement, task 2)",
+ "frozen_on": "2026-10-17, before any P9 computation (only the screening counts of 09_Q1_Enhancement/02_Patients/SCREEN.md were seen). No model is trained or selected on these patients; every model and setting is the frozen one.",
+ "patient_sources": {
+  "phenopacket_store_0.1.27": "the P4 patient set (482 test-disease and 688 validation-disease patients), same matching rule",
+  "phenopacket_store_main": "commit 85ffd78f3c17442a7dbb143df916ed6f8680066e (BSD-3); phenopackets whose id is not in 0.1.27; same matching rule (diagnosis -> MONDO via mondo.sssom, causal gene must be a GenCC pair of that disease, disease not in training)",
+  "rarebench": "HuggingFace chenxz/RareBench revision 6f054e04071953ef2c1779b279074245f2ab398c (Apache-2.0), subsets HMS, LIRICAL, MME, RAMEDIS; disease label only (no gene): matched by disease (OMIM/ORPHA -> MONDO), evaluated against all GenCC genes of that disease; cases whose (disease, HPO set) equals a phenopacket's are dropped as duplicates"
+ },
+ "rules": "observed HPO terms only, projected to uPheno as in P4; diseases in training are excluded; no simulated patients",
+ "query_sets": ["pp_test_old", "pp_test_new", "pp_val_old", "pp_val_new", "rb_<source>_test", "rb_<source>_val"],
+ "arms": {
+  "frozen_P4": "Popularity, Phenotype-match, DD-vote, DD-vote+PPI, RWR, Resnik-BMA, Learned-fusion, ECP (v1, seeds 2022-2024) and ECP-linear, MiGCN (fixed 45 epochs, seeds 2022-2024)",
+  "frozen_P5": "ECP-v2 (candidate C3_genebio_aug_rank, seeds 2022-2024), with the P5 gene-priors files shipped unchanged",
+  "P8_selected": "Cardigan alpha 0.8, sigmoid mid 0.6 width 0.2; IDLP alpha = alpha' = 0.1, gamma = gamma' = 0 (seeds 2022-2024)",
+  "not_run": "Exomiser and Phen2Gene (their knowledge bases contain the answers for these diseases; P4 already reports them as knowledge-leaked); LightGCN and GraphSAGE"
+ },
+ "analysis": {
+  "primary": "ECP (v1) - MiGCN, Recall@15, all test-disease patients (pp_test_old + pp_test_new + rb_*_test), seed-averaged per patient, 95% CI by cluster bootstrap over HPO profile groups of the diagnosed disease (10,000) and cluster sign-flip permutation (100,000)",
+  "secondary": "ECP (v1) - Cardigan and ECP (v1) - RWR on the same patients, Holm over these two",
+  "descriptive": "each source separately (phenopacket old, phenopacket new, each RareBench subset); validation-disease patients; ECP-v2 contrasts are exploratory",
+  "reproducibility_check": "on the pp_test_old patients the frozen arms should reproduce their P4 per-patient Recall@15; the agreement is reported",
+  "reporting": "every result is reported whatever its direction; a null result is reported as 'these data did not establish a difference'"
+ },
+ "caveats": "RareBench LIRICAL cases may overlap phenopacket-store case reports under a different HPO coding; RareBench has no confirmed gene, so its positives are all GenCC genes of the disease; the sealed test was opened in P3 and these patients belong to already-evaluated test diseases",
+ "deviation_rule": "any deviation is logged in INCIDENTS.md before results are looked at"
+}

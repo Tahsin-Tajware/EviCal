@@ -1,0 +1,33 @@
+{
+  "protocol": "P7 - response to the external review of 2026-10-13: metric correction, pre-specified primary analysis, development-only controls",
+  "frozen_on": "2026-10-13, before any P7 computation. ECP v1, ECP-v2 (P5, C3) and every archived result stay unchanged; P7 adds new files only.",
+  "A_metric_correction": {
+    "where": "local, no training; archived per-query records of P4-P6 (sealed, temporal, patients, sens_pmid, CV, extra seeds, ECP-v2, GNN)",
+    "definitions": {
+      "AP": "exact expectation of average precision over a uniformly random order of tied genes",
+      "RR": "expected reciprocal rank of the FIRST relevant gene (standard query reciprocal rank); MRR = its mean over queries",
+      "MAP_midrank": "the archived 'MAP' (AP evaluated at mid-tie ranks); kept, renamed",
+      "mean_pos_RR": "the archived 'MRR' (mean over all positives of each positive's expected reciprocal rank); kept, renamed",
+      "Recall@K": "unchanged (already an exact expectation)"
+    },
+    "method": "single-positive queries: AP = RR = archived per-positive expected reciprocal rank (exact). Multi-positive queries: tie groups reconstructed from the archived mid-ranks, R@K, MRR and first_RR; the corrected value is reported as a range [lo, hi] over every reconstruction consistent with the archive (lo == hi when exact). Tested against brute force (tests/test_metrics_v2.py).",
+    "decision_impact": "list every decision that used MAP or MRR; recompute the affected comparisons with the corrected metrics"
+  },
+  "B_statistics": {
+    "primary_estimand": "mean per-disease Recall@15 difference, ECP (v1, pre-registered) minus MiGCN, sealed test (583 diseases), each arm averaged over seeds 2022-2024",
+    "primary_inference": "cluster bootstrap 95% CI (clusters = HPO profile groups, 10,000 resamples, seed 0, as in P4) and a cluster-level paired sign-flip permutation test (two-sided, 100,000 flips, seed 0) on the same clusters",
+    "secondary_family_holm": "ECP (v1) minus RWR, Learned-fusion, Exomiser (mouse + PPI), LightGCN, GraphSAGE (phenotype features); sealed test, Recall@15, same inference, Holm over these five",
+    "exploratory": "everything with ECP-v2 (second look at the test sets), every other setting and metric, and the P5 rank-level (log-rank) tests",
+    "seed_variability": "per-seed paired differences (same seed index for both arms) are reported next to the seed-averaged estimate",
+    "clusters_for_patients": "the HPO profile group of the patient's disease (patients of one disease are never split across resamples)"
+  },
+  "C_development_controls_kaggle": {
+    "data": "development data only (5-fold grouped CV over train+validation diseases, the P5 noisy-patient CV and the P5 temporal-development split). The sealed test, temporal and patient sets are not used, except item C1 below.",
+    "C1_baseline_saturation": "LightGCN and GraphSAGE epochs searched again on the validation split with the grid extended to 10..2000 by 10 (seed 2022). If the validation-best epoch changes, the baseline is re-evaluated once on the sealed test with the new epoch (baseline-favouring rule) and both results are reported.",
+    "C2_same_library_objective": "LightGBM with objective=binary on the C3 features and noisy training (same hyper-parameters as C3) versus C3 (LightGBM lambdarank): isolates the ranking objective from the change of boosting library",
+    "C3_component_leave_one_out": "C3 without the 8 gene-biology features; C3 without noisy training",
+    "C4_information_matched": "(a) ECP v1 features without mouse-phenotype information, the information MiGCN has; (b) GraphSAGE whose node features add the 8 ECP-v2 gene-biology features to its phenotype features",
+    "metrics": "R@15 (primary), corrected AP and RR, on CV clean, CV noisy and temporal-development, as in the P5 selection table",
+    "rule": "results are reported as they come; nothing here can change ECP v1 or ECP-v2"
+  }
+}

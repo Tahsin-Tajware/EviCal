@@ -1,0 +1,6 @@
+{
+ "protocol": "03_Code/configs/protocol_P10b_ecpx.json",
+ "sha256": "1d0c00892fae9250f91d7c47e789736677c7c014600a6f601120789976ad9668",
+ "recorded": "2026-10-17 21:55:58 +0600",
+ "note": "recorded before any ECP-X embedding, feature or model was computed; benchmark C sealed (SEAL.json)"
+}

@@ -1,0 +1,28 @@
+{
+ "protocol": "03_Code/configs/protocol_P15b_historical_current_profiles.json",
+ "sha256": "ba96ac5a8b6598c00a6ddc17e75184163bd033468d0d08e7fd98c1bc4f83df89",
+ "frozen_at": "2026-10-20T18:05:55+06:00",
+ "state": "frozen after the count-only runs and before any P15b evaluation set or model score existed",
+ "selection_rule": {
+  "file": "09_Q1_Enhancement/12_P15_Historical/P15B_PLAN_BN.md",
+  "sha256": "10ad54b87c3e69fcf62e6072990a2be568dac27721bc6222ad6d4fce590f81da",
+  "record": {
+   "file": "P15B_PLAN_BN.md",
+   "sha256": "9b97cf15f8e489194bee30a4950d74b74372b67c870765346e569eac10af7e3b",
+   "recorded_at": "2026-10-20T14:14:43+06:00",
+   "state": "written before the P15b count kernel returned any count",
+   "addendum": {
+    "sha256": "10ad54b87c3e69fcf62e6072990a2be568dac27721bc6222ad6d4fce590f81da",
+    "recorded_at": "2026-10-20T14:18:42+06:00",
+    "state": "written after the V0-V2 counts and before the V3/V4 counts existed"
+   }
+  }
+ },
+ "counts": {
+  "P15B_COUNTS.json": "a1811719881adc3f2700fc9d9c4a5c1eb5fbf4e87a17290a4c22d6ce700f68d3",
+  "P15B_COUNTS_v2.json": "c52d22ea6b33d9233a1881c3df65c5c37fc2e2106b1b923ba03a595643541036",
+  "kernel_counts1.log": "eaef9075e6df0a4c1bc7553385fc581c02f15660d71412456a1c9a6e85312c68",
+  "kernel_counts2.log": "eee60046c0521c9a18ab83b5430e046f9b5106c4447980e0a86418524c644adf"
+ },
+ "chosen_variant": "V3 (256 diseases; strictest variant with at least 100)"
+}

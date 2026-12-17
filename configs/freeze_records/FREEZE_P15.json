@@ -1,0 +1,14 @@
+{
+ "protocol": "03_Code/configs/protocol_P15_historical.json",
+ "sha256": "c2b9e146bdc580d1a64ff16007f36c23fbbf59b3fc40c1a5b3b6e46201430a5b",
+ "frozen_at": "2026-10-20T12:12:19+06:00",
+ "state": "frozen before any 2019 workspace, evaluation set or model score existed",
+ "inspection_before_freeze": {
+  "P15_INSPECT.json": "978675984fca408e1d2c8a1e818a7ec552a01492a48e2a87e588ddb87418a452",
+  "P15_INSPECT2.json": "2122b36ab1f43d37e731b0d4bebda173af883cd18e460ae09880bd462c151d79",
+  "inspect.log": "f762be01e491f609554875258fd6341c25bd9b0527d3d447664eed9dde2cff6f",
+  "kaggle_inspect1.log": "8dc4e38840a50e4204fa0470688abf508376392cff3fc50b602de8d1e9e0fde3",
+  "kaggle_inspect2.log": "46e21407305e644c03761e69f8935a2e0493547064a1f3cc7db8e10fdce461f0"
+ },
+ "approval": "downloads approved by the user in chat on 2026-10-20"
+}

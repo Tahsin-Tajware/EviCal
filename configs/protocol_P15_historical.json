@@ -1,0 +1,50 @@
+{
+ "protocol": "P15 - historical validation: the frozen recipes rebuilt from the knowledge of October 2019 and evaluated on disease genes first published from 2020 on",
+ "frozen_on": "2026-10-20, before any 2019 workspace, evaluation set or model score exists. Inspection before freezing (logged in 09_Q1_Enhancement/12_P15_Historical/inspect/): file hashes, zip listings, table names, columns and row counts, three example rows per table, the METADATA table, value counts of DISEASE.TYPE and INHERITANCE, identifier prefixes, and the BioGRID header and row counts. No current data were joined with 2019 data before this freeze, and no eligible evaluation disease was counted.",
+ "why": "The temporal set of P4 is a retrospective proxy: annotations, ontology and the disease universe are current, and mouse and PPI records are restricted by publication year only. Benchmark C tests another curation source but not time. P15 rebuilds the disease-gene knowledge, the disease phenotype profiles, the mouse phenotypes and the protein interactions from files that existed in October 2019, and asks whether the frozen recipes rank genes that were discovered afterwards. It is the closest retrospective analogue of the prospective registry (P11).",
+ "approval": "downloads approved by the user on 2026-10-20 (Kaggle only): 1909_phenotype.zip, hp.obo v2019-09-06, BIOGRID-ALL-3.5.176.tab2.zip, h2-1.4.199.jar",
+ "knowledge_state_2019": {
+  "disease_gene": "Exomiser phenotype data release 1909 (https://data.monarchinitiative.org/exomiser/data/1909_phenotype.zip, 2,788,748,797 bytes, SHA-256 3dbd9f85360e5757bbcbca323a65748633e5e4cb2018e1cd3ca48d91c3776367; database built 2019-10-29 from OMIM mim2gene/morbidmap and Orphanet), table EXOMISER.DISEASE",
+  "disease_phenotypes": "same database, table EXOMISER.DISEASE_HP (HPO annotations; HPO release 2019-09-06)",
+  "mouse": "same database, tables EXOMISER.MGI_MP (MP annotations per mouse model and gene; MP release 2019-10-01) and EXOMISER.HUMAN2MOUSE_ORTHOLOGS",
+  "ppi": "BioGRID 3.5.176, BIOGRID-ALL-3.5.176.tab2.zip (73,030,341 bytes, SHA-256 5baf77d56d4871236c5c166f675e210fb42d40ebf543cb7b5a32614656289d79; member file dated 2019-08-27)",
+  "hpo_ontology": "hp.obo, data-version hp/releases/2019-09-06 (https://raw.githubusercontent.com/obophenotype/human-phenotype-ontology/v2019-09-06/hp.obo, SHA-256 128ceb286df38adf37d631ca765d392e50b1830049306a9d369619eade18debb)",
+  "reader": "H2 1.4.199 (h2-1.4.199.jar, Maven Central, SHA-256 3125a16743bc6b4cfbb61abba783203f1fb68230aa0fdc97898f796f99a5d42e), database opened read-only",
+  "cutoff": "2019-10-30, the latest date of any 2019 input"
+ },
+ "kept_current_and_disclosed": [
+  "uPheno ontology (release 2025-10-12, the Benchmark B copy) for the HP and MP projection: ontology structure only, no associations",
+  "MONDO (mondo.obo and mondo.sssom.tsv, release 2026-09-01, the Benchmark B copies) to give 2019 OMIM and Orphanet identifiers one disease identity",
+  "HGNC (2026-10) and the 19,298-gene candidate universe of Benchmark B",
+  "gene priors of ECP-GB and ECP: gnomAD v2.1.1 (2019-03), GTEx v8 (2019-08), Ensembl paralogs (current; sequence-based)",
+  "ESM-2 gene embeddings of P10 (protein sequences only)",
+  "SapBERT (revision 090663c3, trained on UMLS term names); the HPO term names are re-embedded from the 2019 hp.obo with the P10 code",
+  "the frozen recipes themselves (ECP-core, ECP-GB C3, ECP X4, Cardigan's P8 setting, MiGCN 45 epochs), which were designed in 2026 on Benchmark B"
+ ],
+ "identity_and_genes": "Entrez gene ids of 2019 are mapped to HGNC with the Benchmark B rule (approved, unique Entrez id, protein-coding universe). Mouse genes are mapped through HUMAN2MOUSE_ORTHOLOGS kept one-to-one (the Benchmark B rule one_to_one). A 2019 OMIM or ORPHA identifier belongs to a MONDO disease through skos:exactMatch in mondo.sssom, with Benchmark B's profile rule: an active MONDO term takes its HPO profile from exactly one exact-matched identifier that has 2019 annotations and maps back to that MONDO term only ('single_exact_profile'). Identifiers without such a MONDO disease are not used. The projection vocabulary (Benchmark B's prepare step: the uPheno classes shared by the human and the mouse side) is built from the HPO terms of every MONDO disease with a 2019 profile and the MP terms of the 2019 mouse records, without labels. The 2019 workspace holds the training diseases only; evaluation diseases enter as evaluation rows, as benchmark-C diseases did.",
+ "training_diseases": "MONDO diseases with a 2019 profile (rule above) and at least one 2019 DISEASE row of TYPE 'D' (disease-causing) whose gene is in the universe, for any OMIM or ORPHA identifier exact-matched to the MONDO term; their genes = the union of those genes. Rows of TYPE '?', 'S', 'C' and 'N' are not training labels. The profile is the identifier's 2019 HPO terms that descend from Phenotypic abnormality (HP:0000118) in the 2019 hp.obo (the equivalent of aspect P: DISEASE_HP also lists inheritance and other non-phenotype terms and has no qualifier column), projected to uPheno with Benchmark B's projector (asserted is_a paths, unambiguous aliases, MP:0002873 normal-phenotype descendants removed from the mouse side).",
+ "evaluation_diseases": [
+  "1. a MONDO disease with a 2019 profile (rule above) that projects to at least one term",
+  "2. gene unknown in 2019: no 2019 DISEASE row of any TYPE for any OMIM or ORPHA identifier exact-matched to it",
+  "3. a Benchmark B disease today (GenCC Strong/Definitive, disputed and refuted pairs excluded, as in the Benchmark B cohort)",
+  "4. every Benchmark B association of the disease has a dated GenCC-supporting publication, and the earliest dated supporting publication of each association is from 2020 or later (pmid_years.json of P4); otherwise the disease is excluded, because its gene may have been known in 2019",
+  "5. its projected 2019 profile is not identical to the projected profile of a training disease"
+ ],
+ "labels": "positives = every Benchmark B gene of an evaluation disease (all first published from 2020 on by rule 4); candidate universe = the 19,298 genes; unlabelled genes are not confirmed negatives",
+ "subsets_prespecified": {
+  "P15_all": "every evaluation disease (primary set)",
+  "P15_strict": "the disease's MONDO term is neither an is_a ancestor nor an is_a descendant of a training disease's MONDO term (mondo.obo)",
+  "P15_novel_gene": "no positive gene of the disease is a gene of any 2019 training disease"
+ },
+ "profile_groups": "evaluation diseases with identical projected profiles form one cluster for the bootstrap and permutation tests",
+ "sealing": "the build step writes QUERIES_P15.json (ids, MONDO, names, 2019 HPO terms; no genes), LABELS_P15.json (positives, P15_novel_gene) and SEAL.json (SHA-256 of both, counts per rule, the 2019 workspace hashes). Only the counts are inspected before the evaluation; the label file is read only by the evaluation step of the same Kaggle run.",
+ "minimum_size": "if P15_all has fewer than 100 diseases, every result is reported descriptively only (no confirmatory contrast)",
+ "models": "deployment setting as benchmark C: every model is built from all 2019 training diseases with its frozen recipe and scores the evaluation diseases: Popularity, Phenotype-match (cosine), Resnik-BMA, DD-vote, DD-vote+PPI, RWR, Learned-fusion, ECP-core (ECP-GBDT), ECP-GB (C3_genebio_aug_rank), ECP (X4, FROZEN_ECPX.json), Cardigan (alpha 0.8, sigmoid 0.6/0.2, P8) and MiGCN (45 epochs). Noise-augmented training copies of the 2019 training diseases as in the frozen recipes. IDLP and INDIGENA are not run (cost; INDIGENA was exploratory only).",
+ "seeds": "2022, 2023 and 2024 for every trained arm; Recall@15 per disease averaged over seeds",
+ "metrics": "Recall@15 (main), tie-aware AP and MRR, Recall@1 and Recall@50, over all 19,298 genes, as in P10b",
+ "contrasts_primary": "on P15_all, Recall@15: ECP - Cardigan and ECP - ECP-core; 95% CI by cluster bootstrap over profile groups (10,000 resamples), two-sided cluster sign-flip permutation test (100,000 draws), Holm correction over the two",
+ "contrasts_secondary": "the same two on P15_strict and P15_novel_gene; ECP - MiGCN and ECP-GB - Cardigan on P15_all; AP and MRR versions of the primary contrasts. Secondary results are reported with their uncorrected p-values and are not used for claims of superiority.",
+ "machine": "one Kaggle T4 session (AVX-512, as P10 final and P11) for building and scoring; CPU model, BLAS and package versions recorded in ENV.json",
+ "interpretation_rule": "a positive primary contrast supports the claim that the recipe transfers across a real knowledge boundary; a null or negative result is reported as such in the thesis and the paper; nothing is selected, tuned or re-run on P15",
+ "deviation_rule": "any change of these rules after the freeze (for example a table field that does not exist as described) is logged in INCIDENTS.md with its reason before the evaluation is run; it may not depend on any model score or on the content of LABELS_P15.json"
+}

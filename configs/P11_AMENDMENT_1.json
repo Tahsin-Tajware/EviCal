@@ -1,0 +1,7 @@
+{
+ "amends": "03_Code/configs/protocol_P11_prospective.json (sha256 3439121a4ac8f06894d835e4e67f64d1d7f1911c85dfccc2d31a20eca175ff2c)",
+ "made": "2026-10-18, after the registry disease list was built (counts only) and before any registry prediction was computed",
+ "change": "registry entries that share a MONDO term (exact or close match) form one disease cluster (union over shared terms). Both entries keep their own queries and predictions. Evaluation unit = disease cluster: a cluster's Recall@k is the mean over its entries that gained a gene; cluster bootstrap and sign-flip permutation resample disease clusters instead of profile groups.",
+ "reason": "397 MONDO terms are shared by 795 registry entries (mostly OMIM and Orphanet ids of the same disease); counting them separately would inflate n",
+ "logged": "03_Code/INCIDENTS.md item 18"
+}

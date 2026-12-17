@@ -1,0 +1,34 @@
+{
+ "protocol": "P15b - historical validation with current disease profiles: every model rebuilt from the knowledge of October 2019 (P15's workspace) and evaluated on Benchmark B diseases unknown to the 2019 database whose genes were all first published from 2020 on, described by their current HPO profiles projected through the 2019 ontology",
+ "frozen_on": "2026-10-20, before any P15b evaluation set or model score exists. The variant was chosen by counts only, under a rule recorded before the counts (09_Q1_Enhancement/12_P15_Historical/P15B_PLAN_BN.md and P15B_PLAN_RECORD.json): V3 had 256 eligible diseases (rule: the strictest variant with at least 100). No gene, disease name or model score of the P15b set was looked at.",
+ "why": "Protocol P15 required a disease profile from 2019 and found only five eligible diseases: phenotype-first discoveries are rare. P15b keeps P15's 2019 knowledge state for everything a model learns from (training associations, mouse phenotypes, protein interactions, the HPO ontology) and takes only the query profile from today. It is a stricter version of the P4 temporal set, whose training labels, mouse and interaction data were current data filtered by publication year.",
+ "what_is_already_known": [
+  "the five P15 diseases and their P15 ranks (they reappear here with their current profiles)",
+  "the temporal set of P4/P13 overlaps this set (diseases first published from 2021 on); its results under current knowledge are known (every method at most 0.046 Recall@15)"
+ ],
+ "knowledge_state_2019": "identical to protocol P15 (configs/protocol_P15_historical.json, SHA-256 c2b9e146...): Exomiser 1909 (DISEASE TYPE D as training labels, MGI_MP, HUMAN2MOUSE_ORTHOLOGS), BioGRID 3.5.176, hp.obo 2019-09-06; same files and SHA-256; the 2019 workspace is rebuilt by the unchanged p15_build code (3,749 training diseases, 5,330 pairs)",
+ "evaluation_diseases": [
+  "1. a Benchmark B disease (GenCC Strong/Definitive; disputed and refuted pairs excluded, as in the Benchmark B cohort)",
+  "2. unknown to the 2019 database: not a 2019 training disease, and no 2019 DISEASE row of any TYPE for any OMIM or ORPHA identifier exact-matched to its MONDO term",
+  "3. its current HPO profile (Benchmark B's profile source, phenotype.hpoa 2026-09-02) has at least one term that projects through the 2019 hp.obo to the 2019 projection vocabulary (q1_specs.project_terms; terms absent from the 2019 ontology are dropped)",
+  "4. every Benchmark B association of the disease has a dated GenCC-supporting publication (pmid_years.json of P4, completed for missing PMIDs by NCBI esummary in the run), and the earliest dated supporting publication of each is from 2020 or later",
+  "5. its projected profile is not identical to the projected 2019 profile of a training disease"
+ ],
+ "expected_size": "256 diseases (count run 2, 2026-10-20); the build must reproduce the count; a different number is logged in INCIDENTS.md before the evaluation, with its cause",
+ "labels": "positives = every Benchmark B gene of an evaluation disease; candidate universe = the 19,298 genes",
+ "subsets_prespecified": {
+  "P15b_all": "every evaluation disease (primary set)",
+  "P15b_strict": "the disease's MONDO term is neither an is_a ancestor nor an is_a descendant of a 2019 training disease's MONDO term",
+  "P15b_novel_gene": "no positive gene of the disease is a gene of any 2019 training disease"
+ },
+ "profile_groups": "evaluation diseases with identical projected profiles form one cluster",
+ "sealing": "as P15: QUERIES (ids, MONDO, names, current HPO terms; no genes), LABELS and SEAL.json with hashes and counts; NCBI-fetched publication years stored with their hash; only counts are inspected before the evaluation",
+ "models": "as P15: Popularity, Phenotype-match, Resnik-BMA, DD-vote, DD-vote+PPI, RWR, Learned-fusion, ECP-core, ECP-GB (C3), ECP (X4) and Cardigan (P8 setting), MiGCN (45 epochs); deployment from all 2019 training diseases with noise-augmented copies as in the frozen recipes; three seeds for trained arms; SapBERT embeddings of the 2019 HPO term names",
+ "metrics": "Recall@15 (main), tie-aware AP and MRR, Recall@1 and Recall@50 over all 19,298 genes",
+ "contrasts_primary": "on P15b_all, Recall@15: ECP - Cardigan and ECP - ECP-core; 95% CI by cluster bootstrap over profile groups (10,000 resamples), two-sided cluster sign-flip permutation test (100,000 draws), Holm correction over the two",
+ "contrasts_secondary": "the same two on P15b_strict and P15b_novel_gene; ECP - MiGCN and ECP-GB - Cardigan on P15b_all; reported with uncorrected p-values",
+ "machine": "one Kaggle T4 session (AVX-512), as P15",
+ "caveat": "the current profiles of these diseases were often written from the publications that reported their genes; this indirect overlap is shared with the temporal set and benchmark C and is disclosed, not removed",
+ "interpretation_rule": "a positive primary contrast supports the claim that the recipe ranks later discoveries better than the comparators under a real knowledge boundary for everything the models learn from; a null or negative result is reported as such; nothing is selected, tuned or re-run on P15b",
+ "deviation_rule": "any change of these rules after the freeze is logged in INCIDENTS.md with its reason before the evaluation is run; it may not depend on any model score or on the content of the label file"
+}

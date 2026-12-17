@@ -1,0 +1,26 @@
+{
+ "protocol": "P12 - INDIGENA (Zhapa-Camacho & Hoehndorf, Bioinformatics 2026, doi 10.1093/bioinformatics/btag325) as an exploratory baseline on benchmark C",
+ "frozen_on": "2026-10-18, after the user asked for this comparison and before any INDIGENA computation on our data (no graph, embedding, model or score of INDIGENA exists yet)",
+ "status": "EXPLORATORY. Benchmark C was opened on 2026-10-18 for the pre-specified evaluation of protocol P10b; this comparison was added afterwards and can therefore not be confirmatory. Nothing of ECP-core, ECP-GB or ECP (final) is changed or re-selected.",
+ "why": "INDIGENA is the closest recent inductive method for diseases unseen in training (literature review of 2026-10-18); reviewers will ask for it.",
+ "code": {
+  "source": "https://github.com/bio-ontology-research-group/indigena, commit 4fac38e8182231ffe07f80c66a2502ff70afb17b (zip SHA-256 b09d3a790319eb5217edd672a0f41b2fabe12d5c56c42dfeff0c4e1867ec978a), downloaded 2026-10-18 with the user's permission",
+  "licence": "none stated (all rights reserved): used for evaluation only, never redistributed, not part of the code release",
+  "use": "INDIGENA's own scripts unchanged: kge_transd.py trains the model and its evaluation.compare_vectorized computes the inductive BMA score. Our runner only (a) writes INDIGENA's input CSV files from our data, (b) disables Weights & Biases logging (WANDB_MODE=disabled) and (c) wraps evaluation.evaluate_model so that, at INDIGENA's final test call, the trained entity embeddings and the entity index are saved. Scoring for genes is done in blocks of genes, which gives each gene the same score as one call (padding rows are ignored by the function)."
+ },
+ "inputs": {
+  "ontology": "UPheno release v2025-07-21 as shipped in the INDIGENA repository (data/upheno.owl.gz), projected with INDIGENA's OWL2Vec* projector",
+  "gene_phenotypes": "our MGI mouse phenotype records of human genes (Phase-4 mouse_records.jsonl, the same records ECP uses), MP terms kept if they are classes of that UPheno file (9,150 genes)",
+  "disease_phenotypes": "raw HPO annotations of the Benchmark B diseases (training) and of the benchmark-C diseases (queries; INDIGENA's inductive mode excludes test diseases from the graph), HP terms kept if they are UPheno classes",
+  "training_associations": "all Benchmark B associations whose gene has at least one MP term and whose disease has at least one HP term in UPheno (3,413 of 4,256; INDIGENA's graph needs both ends as nodes); the deployment setting of P10a",
+  "validation": "INDIGENA's own early stopping: 10% of the training diseases (its create_train_val_split, seed 0), inductive BMA mean rank every 10 epochs, tolerance 5, at most 1,000 epochs; evaluation genes during training = genes of the training associations (INDIGENA's design: genes with known associations); no benchmark-C information enters training or validation",
+  "test_file": "INDIGENA's script needs a test file; it gets the benchmark-C pairs whose gene is among the evaluation genes. Its own final metrics on that file are logged but not used."
+ },
+ "model": "INDIGENA's best inductive setting as published (README table, inductive Graph 4, TransD): --mode inductive --graph4 --embedding_dim 400 --batch_size 8192 --learning_rate 0.001 --random_seed 0 --no_sweep. One seed (INDIGENA's protocol). No hyper-parameter search, no tuning on our data.",
+ "scoring": "For every benchmark-C query: INDIGENA's inductive BMA (sigmoid of embedding dot products, best-match average) between the query's HP terms present in the graph and each gene's MP terms, for all 9,150 genes with MP terms; the other 10,148 genes of the 19,298-gene universe are ranked below them; ties are broken by 1e-9 x training popularity, as for every non-neural baseline of P8 and P10. A query without any HP term in the graph gets score 0 for every phenotyped gene (counted and reported).",
+ "evaluation": "Same as P10b: query set, positives and 19,298-gene universe of benchmark C; Recall@15 (main), R@1, tie-aware AP and MRR; 95% CIs from the cluster bootstrap over benchmark-C profile groups (10,000); cluster sign-flip permutation (100,000); subsets C_all, C_strict, C_novel_gene.",
+ "contrasts_exploratory": "On each subset, Holm over the two: ECP (final; run name ECP-X/X4) - INDIGENA and ECP-core (run name ECP v1) - INDIGENA. Descriptive: INDIGENA's row in the benchmark-C tables and its share of queries without usable HP terms.",
+ "machine": "Kaggle T4 session (AVX-512, as the P10 final run); ENV.json records CPU, BLAS and library versions; INDIGENA's Python dependencies (mowl-borg, pykeen) and a Java runtime are installed in the session and their versions recorded.",
+ "deviation_rule": "any technical deviation (installation, memory, Java) is logged in INCIDENTS.md before any INDIGENA benchmark-C result is looked at",
+ "reporting": "the result is reported whatever its direction, labelled exploratory, in the supplement and in one sentence of the main text"
+}

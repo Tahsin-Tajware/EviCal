@@ -1,0 +1,32 @@
+{
+  "protocol": "P5 - ECP-v2: development-only improvement of ECP addressing the weaknesses found in P4, then one frozen evaluation",
+  "frozen_on": "2026-10-11, after the P4 results (run 1) were seen and BEFORE any P5 computation",
+  "why": {
+    "temporal_weak": "diseases first published >= 2021 are mostly caused by genes with no prior disease association; v1 relies on disease-neighbour transfer and mouse phenotypes (R@15 .035)",
+    "no_mouse_genes_weak": "genes without mouse phenotypes: v1 R@15 .035 vs MiGCN .078 on the sealed test",
+    "patient_level_weak": "patient phenotype profiles are sparse and noisy; v1 was trained on complete curated profiles only",
+    "publication_sensitivity": "v1 drops .146 -> .132 when PPI/mouse records citing test-association papers are removed"
+  },
+  "candidates": {
+    "C0_v1": "frozen ECP-GBDT (reference; reproduced bit-exactly: the real-query training rows equal ecp.training_set)",
+    "C1_genebio": "+ 8 label-free features: gnomAD v2.1.1 LOEUF / pLI / missense-Z; Ensembl paralog transfer of neighbour evidence and paralog count; 2-3 hop PPI propagation of neighbour evidence; GTEx v8 organ-system tissue match (HPO top-level system -> tissue map fixed in gene_priors.py) and max expression",
+    "C2_genebio_aug": "C1 + 2 noise-augmented copies of every training disease as extra training queries (keep U(0.3,0.9) of terms, parent replacement 0.2, Poisson(1) frequency-weighted noise terms; seed 7; parent masked as neighbour; leave-parent-out popularity)",
+    "C3_genebio_aug_rank": "C2 with LightGBM LambdaMART (300 trees, lr 0.05, 31 leaves, min 50 samples/leaf, L2 1.0)"
+  },
+  "fixed_settings": "GBDT settings identical to v1 (ecp.GBDT); 200 uniform unlabelled genes per training query; no hyper-parameter search",
+  "development_data": {
+    "cv": "the 5 grouped folds of P4 over train + validation diseases; each fold evaluated on held-out real profiles (dev_clean) and on 2 simulated noisy patients per held-out disease (dev_noisy; P4 simulator, seed 11)",
+    "temporal_dev": "inside train + validation diseases only: train on pairs first published < 2019, evaluate diseases whose associations are all from 2019-2020; PPI/mouse records < 2019",
+    "excluded": "sealed-test diseases are never used in development (not as queries, not as labels)"
+  },
+  "selection_rule": "score = mean R@15 over [dev_clean, dev_noisy, temporal_dev] (seed 2022); choose the highest; adopt it as ECP-v2 only if score >= C0 + 0.005 AND temporal_dev >= C0 - 0.005, otherwise ECP-v1 is retained and P5 is reported as a negative result; ties -> simpler candidate. Executed by code (p5_run.select) which writes SELECTION.json / FROZEN_ECPv2.json before the evaluation stage starts.",
+  "evaluation": {
+    "settings": ["sealed (583)", "temporal_T2021 (195)", "sens_pmid (583)", "patients: patient_test, patient_validation, simulated"],
+    "seeds": [2022, 2023, 2024],
+    "status": "SECOND LOOK at every set (all were used for ECP-v1 in P3/P4); reported as such, never as an untouched hold-out",
+    "comparisons": "ECP-v2 vs ECP-v1 (primary), MiGCN, RWR, Learned fusion, Resnik, Exomiser mouse+PPI, Phen2Gene; paired by query id",
+    "statistics": "cluster bootstrap 95% CI over HPO profile groups (10,000); Wilcoxon signed-rank on per-query log expected rank (continuous) with Holm correction; R@15 Wilcoxon also reported"
+  },
+  "also_in_this_run": "Phen2Gene (fixed wrapper) on the sealed, temporal and patient sets of P4 (P4 protocol, unchanged)",
+  "reporting": "all candidates' development scores, the selection outcome and all evaluation results are reported whatever their direction"
+}
